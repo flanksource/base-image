@@ -76,9 +76,9 @@ printf 'remote:\n  runners:\n    builder:\n      url: ssh://gavel@127.0.0.1:%s/s
   "$ssh_port" "$scratch" "$scratch" > .gavel.yaml
 export GAVEL_DB=off
 "$scratch/gavel" remote status builder
-"$scratch/gavel" test --remote builder --framework go --no-progress
-"$scratch/gavel" test --remote builder --framework vitest --no-progress
-"$scratch/gavel" lint --remote builder --linters ruff --no-progress
+"$scratch/gavel" test --remote=builder --framework go --no-progress
+"$scratch/gavel" test --remote=builder --framework vitest --no-progress
+"$scratch/gavel" lint --remote=builder --linters ruff --no-progress
 
 docker rm --force "$runner" >/dev/null
 runner=''

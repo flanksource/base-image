@@ -36,8 +36,8 @@ remote:
 
 ```sh
 gavel remote status builder
-gavel test --remote builder
-gavel lint --remote builder
+gavel test --remote=builder
+gavel lint --remote=builder
 ```
 
 ## HTTP behind a proxy
