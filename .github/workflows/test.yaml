@@ -14,8 +14,10 @@ jobs:
         include:
           - { arch: amd64, runner: ubuntu-latest, image: base-image, dockerfile: Dockerfile }
           - { arch: amd64, runner: ubuntu-latest, image: base-image-canary-checker, dockerfile: Dockerfile.canary-checker }
+          - { arch: amd64, runner: ubuntu-latest, image: base-image-gavel-runner, dockerfile: Dockerfile.gavel-runner }
           - { arch: arm64, runner: ubuntu-24.04-arm, image: base-image, dockerfile: Dockerfile }
           - { arch: arm64, runner: ubuntu-24.04-arm, image: base-image-canary-checker, dockerfile: Dockerfile.canary-checker }
+          - { arch: arm64, runner: ubuntu-24.04-arm, image: base-image-gavel-runner, dockerfile: Dockerfile.gavel-runner }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -53,10 +55,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run basic test
+        if: matrix.dockerfile != 'Dockerfile.gavel-runner'
         run: |
           docker run --pull=never --rm flanksource/${{ matrix.image }}:${{ env.RELEASE_VERSION }} echo 'hello world'
 
       - name: Install canary-checker and run self-tests
+        if: matrix.dockerfile != 'Dockerfile.gavel-runner'
         run: |
           docker run --pull=never --rm \
             -e GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }} \
@@ -65,3 +69,8 @@ jobs:
             sh -c "deps install flanksource/canary-checker --bin-dir /usr/bin && canary-checker run /fixtures/${{ matrix.image }}.yaml"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run Gavel remote builder self-test
+        if: matrix.dockerfile == 'Dockerfile.gavel-runner'
+        timeout-minutes: 15
+        run: bash fixtures/selftest/gavel-runner.sh "flanksource/${{ matrix.image }}:${{ env.RELEASE_VERSION }}"

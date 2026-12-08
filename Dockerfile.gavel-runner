@@ -1,0 +1,60 @@
+# syntax=docker/dockerfile:1
+FROM debian:13-slim
+
+ARG TARGETARCH
+ARG DEPS_VERSION=v1.0.57
+ARG GAVEL_VERSION=v0.0.165
+ARG PNPM_VERSION=11.22.0
+
+# Git 2.42+ is needed for Gavel's Git-backed runner.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl git lsof openssh-client pkg-config procps unzip xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN --mount=type=tmpfs,target=/var/tmp \
+    cd /var/tmp \
+    && archive="deps-linux-${TARGETARCH}.tar.gz" \
+    && release="https://github.com/flanksource/deps/releases/download/${DEPS_VERSION}" \
+    && curl -fsSLO --retry 3 "${release}/${archive}" \
+    && curl -fsSLO --retry 3 "${release}/${archive}.sha256" \
+    && sha256sum --check --strict "${archive}.sha256" \
+    && tar -xzf "${archive}" -C /usr/local/bin deps
+
+RUN --mount=type=secret,id=GITHUB_TOKEN,env=GITHUB_TOKEN \
+    --mount=type=cache,target=/root/.deps/cache \
+    deps --no-progress install --bin-dir /usr/local/bin --app-dir /opt/deps \
+        go@1.27.4 node@22.23.3 python@3.12.16 \
+    && deps --no-progress install --bin-dir /usr/local/bin --app-dir /opt/deps \
+        --release-filter 0.13.13 uv@stable
+
+# deps symlinks Node and npm into PATH. Expose Corepack from the same Node install.
+RUN node_bin="$(dirname "$(readlink -f /usr/local/bin/node)")" \
+    && ln -s "${node_bin}/corepack" /usr/local/bin/corepack \
+    && corepack enable --install-directory /usr/local/bin yarn
+
+RUN --mount=type=secret,id=GITHUB_TOKEN,env=GITHUB_TOKEN \
+    --mount=type=cache,target=/root/.deps/cache \
+    --mount=type=cache,target=/root/.npm \
+    deps --no-progress install --bin-dir /usr/local/bin --app-dir /opt/deps \
+        "gavel[linters]@${GAVEL_VERSION}" uir@v1.17.0 "pnpm@${PNPM_VERSION}" bun@1.4.5 task jq yq
+
+# Jobs install the browser revisions declared by each checkout.
+RUN --mount=type=cache,target=/root/.npm \
+    DEBIAN_FRONTEND=noninteractive npx --yes playwright@1.64.0 install-deps \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --gid 1000 gavel \
+    && useradd --uid 1000 --gid 1000 --create-home --home-dir /home/gavel --shell /bin/bash gavel \
+    && mkdir -p /run/gavel
+
+ENV HOME=/home/gavel \
+    GOPATH=/home/gavel/go \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    GAVEL_DB=off
+USER 1000:1000
+WORKDIR /home/gavel
+EXPOSE 2222 8022
+
+ENTRYPOINT ["/usr/local/bin/gavel"]
+CMD ["ssh", "serve", "--authorized-keys", "/run/gavel/authorized_keys"]

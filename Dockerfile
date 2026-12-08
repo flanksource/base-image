@@ -151,8 +151,10 @@ RUN echo "Types: deb" > /etc/apt/sources.list.d/azure-cli.sources && \
   echo "Architectures: $(dpkg --print-architecture)" >> /etc/apt/sources.list.d/azure-cli.sources && \
   echo "Signed-by: /etc/apt/keyrings/microsoft.gpg" >> /etc/apt/sources.list.d/azure-cli.sources && \
   apt-get update && apt-get install -y --no-install-recommends azure-cli && \
-  # azure-cli bundles its own Python packages; upgrade the ones with known CVEs ahead of the next azure-cli release
-  /opt/az/bin/python3 -m pip install --no-cache-dir --root-user-action=ignore --upgrade pip urllib3 cryptography pyopenssl oauthlib && \
+  # Include the installed Azure CLI core so pip resolves upgrades within its dependency constraints.
+  azure_cli_core=$(/opt/az/bin/python3 -m pip list --format=json | jq -er '.[] | select(.name == "azure-cli-core") | .version') && \
+  /opt/az/bin/python3 -m pip install --no-cache-dir --root-user-action=ignore --upgrade \
+    "azure-cli-core==${azure_cli_core}" pip urllib3 cryptography pyopenssl oauthlib && \
   /opt/az/bin/python3 -m pip check
 
 # AWS CLI
