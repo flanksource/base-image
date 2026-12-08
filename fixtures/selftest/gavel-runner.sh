@@ -101,7 +101,7 @@ runner=$(docker run --pull=never --detach --init --publish 127.0.0.1::8022 \
 http_address=$(docker port "$runner" 8022/tcp)
 http_url="http://$http_address/http-smoke.git"
 http_status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-  --connect-timeout 2 --max-time 5 --retry 20 --retry-connrefused --retry-delay 1 \
+  --connect-timeout 2 --max-time 5 --retry 20 --retry-all-errors --retry-delay 1 --retry-max-time 25 \
   "$http_url/info/refs?service=git-receive-pack")
 if [[ $http_status != 401 ]]; then
   echo "Expected HTTP 401 without the push token, got $http_status" >&2
