@@ -30,7 +30,7 @@ Add the public host key printed by `ssh host-key` to the client's `~/.ssh/known_
 remote:
   runners:
     builder:
-      url: ssh://gavel@builder.example.com:2222/my-repo.git
+      url: ssh://gavel@builder.example.com:2222/my-repo
       identity: ~/.ssh/id_ed25519
 ```
 

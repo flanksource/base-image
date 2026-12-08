@@ -72,7 +72,7 @@ git -c user.name='Runner Smoke' -c user.email=runner@example.com commit -qm 'Add
 printf '.gavel.yaml\n' >> .git/info/exclude
 
 start_ssh
-printf 'remote:\n  runners:\n    builder:\n      url: ssh://gavel@127.0.0.1:%s/smoke.git\n      identity: "%s/client_key"\n      knownHosts: "%s/known_hosts"\n' \
+printf 'remote:\n  runners:\n    builder:\n      url: ssh://gavel@127.0.0.1:%s/smoke\n      identity: "%s/client_key"\n      knownHosts: "%s/known_hosts"\n' \
   "$ssh_port" "$scratch" "$scratch" > .gavel.yaml
 export GAVEL_DB=off
 "$scratch/gavel" remote status builder
