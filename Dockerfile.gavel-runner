@@ -24,7 +24,9 @@ RUN --mount=type=tmpfs,target=/var/tmp \
 RUN --mount=type=secret,id=GITHUB_TOKEN,env=GITHUB_TOKEN \
     --mount=type=cache,target=/root/.deps/cache \
     deps --no-progress install --bin-dir /usr/local/bin --app-dir /opt/deps \
-        go@1.27.4 node@22.23.3 python@3.12.16 uv@0.13.13
+        go@1.27.4 node@22.23.3 python@3.12.16 \
+    && deps --no-progress install --bin-dir /usr/local/bin --app-dir /opt/deps \
+        --release-filter 0.13.13 uv@stable
 
 # deps symlinks Node and npm into PATH. Expose Corepack from the same Node install.
 RUN node_bin="$(dirname "$(readlink -f /usr/local/bin/node)")" \
