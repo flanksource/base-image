@@ -23,10 +23,13 @@ state_mount="type=volume,source=$volume,target=/home/gavel"
 
 docker run --pull=never --rm --entrypoint sh "$image" -ec '
   test "$(id -u)" -ne 0
+  test "$(pwd)" = /workspace
+  test -w /workspace
   gavel version
   go version
   task --version
-  for tool in deps git node npm corepack pnpm yarn bun python3 uv uvx jq yq \
+  dpkg-query --showformat "\${Version}\n" --show git | grep -q ppa
+  for tool in deps git node npm corepack pnpm yarn bun python3 uv uvx jq yq gh claude codex tsx \
     betterleaks eslint golangci-lint jscpd markdownlint oxlint pyright react-doctor \
     ruff tsc tsrs uir vale
   do

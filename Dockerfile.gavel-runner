@@ -5,12 +5,33 @@ ARG TARGETARCH
 ARG DEPS_VERSION=v1.0.57
 ARG GAVEL_VERSION=v0.0.165
 ARG PNPM_VERSION=11.22.0
+ARG GH_VERSION=2.106.1
+ARG CLAUDE_CODE_VERSION=2.1.300
+ARG CODEX_VERSION=0.162.1
+# Captain's Claude agent mode runs its bridge under tsx.
+ARG TSX_VERSION=4.23.15
 
-# Git 2.42+ is needed for Gavel's Git-backed runner.
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        build-essential ca-certificates curl git lsof openssh-client pkg-config procps unzip xz-utils \
+        build-essential ca-certificates curl lsof openssh-client pkg-config procps unzip xz-utils \
     && rm -rf /var/lib/apt/lists/*
+
+# Git comes from the git-core PPA, which tracks upstream releases; Gavel's Git-backed runner needs 2.42+.
+# The key is the PPA's current signing key (F911AB184317630C59970973E363C90F8F1B6217).
+COPY gavel-runner/git-core-ppa.asc /usr/share/keyrings/git-core-ppa.asc
+COPY gavel-runner/git-core-ppa.sources /etc/apt/sources.list.d/git-core-ppa.sources
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN --mount=type=tmpfs,target=/var/tmp \
+    cd /var/tmp \
+    && name="gh_${GH_VERSION}_linux_${TARGETARCH}" \
+    && release="https://github.com/cli/cli/releases/download/v${GH_VERSION}" \
+    && curl -fsSLO --retry 3 "${release}/${name}.tar.gz" \
+    && curl -fsSLO --retry 3 "${release}/gh_${GH_VERSION}_checksums.txt" \
+    && grep " ${name}.tar.gz\$" "gh_${GH_VERSION}_checksums.txt" | sha256sum --check --strict \
+    && tar -xzf "${name}.tar.gz" -C /usr/local/bin --strip-components=2 "${name}/bin/gh"
 
 RUN --mount=type=tmpfs,target=/var/tmp \
     cd /var/tmp \
@@ -39,6 +60,11 @@ RUN --mount=type=secret,id=GITHUB_TOKEN,env=GITHUB_TOKEN \
     deps --no-progress install --bin-dir /usr/local/bin --app-dir /opt/deps \
         "gavel[linters]@${GAVEL_VERSION}" uir@v1.17.0 "pnpm@${PNPM_VERSION}" bun@1.4.5 task jq yq
 
+# Sandbox agent jobs drive the Claude Code and Codex CLIs.
+RUN --mount=type=cache,target=/root/.npm \
+    npm install --global --prefix /usr/local \
+        "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" "tsx@${TSX_VERSION}"
+
 # Jobs install the browser revisions declared by each checkout.
 RUN --mount=type=cache,target=/root/.npm \
     DEBIAN_FRONTEND=noninteractive npx --yes playwright@1.64.0 install-deps \
@@ -46,14 +72,16 @@ RUN --mount=type=cache,target=/root/.npm \
 
 RUN groupadd --gid 1000 gavel \
     && useradd --uid 1000 --gid 1000 --create-home --home-dir /home/gavel --shell /bin/bash gavel \
-    && mkdir -p /run/gavel
+    && mkdir -p /run/gavel \
+    && install -d -o 1000 -g 1000 /workspace
 
 ENV HOME=/home/gavel \
     GOPATH=/home/gavel/go \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
     GAVEL_DB=off
 USER 1000:1000
-WORKDIR /home/gavel
+# Sandbox jobs check out their source in /workspace.
+WORKDIR /workspace
 EXPOSE 2222 8022
 
 ENTRYPOINT ["/usr/local/bin/gavel"]
