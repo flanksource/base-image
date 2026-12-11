@@ -1,4 +1,4 @@
-FROM ubuntu:26.10@sha256:262df65c0ec6bf8d9dcc87454f4330a05fae4b97825f45854af3b136666584c2 AS installer-env
+FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c AS installer-env
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH
 ENV PS_VERSION=7.6.9
@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/var/lib/apt \
     curl --fail --location -o /tmp/powershell.tar.gz https://github.com/PowerShell/PowerShell/releases/download/v${PS_VERSION}/powershell-${PS_VERSION}-linux-${ARCH}.tar.gz && \
     echo "${PS_SHA256}  /tmp/powershell.tar.gz" | sha256sum --check --strict
 
-FROM ubuntu:26.10@sha256:262df65c0ec6bf8d9dcc87454f4330a05fae4b97825f45854af3b136666584c2 AS base
+FROM ubuntu:27.04@sha256:158da66495647cbf4d8b6d341dcb76e7d85f97baa4e3e86712817d50692d392c AS base
 WORKDIR /app
 
 ARG TARGETARCH
