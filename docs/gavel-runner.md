@@ -1,6 +1,6 @@
 # Gavel remote builder
 
-The `flanksource/base-image-gavel-runner` image runs Gavel test and lint jobs sent by a client. It includes Gavel's external linters, Go, Node with Corepack, pnpm, Bun, Python with uv, and Playwright's system libraries. Gavel's preparation step uses `deps use` to provision versions from the pushed checkout and installs any Playwright browsers the checkout requests.
+The `flanksource/base-image-gavel-runner` image runs Gavel test and lint jobs sent by a client. It includes Gavel's external linters, Go, Node with Corepack, pnpm, Bun, Python with uv, Git from the git-core PPA, the GitHub CLI, the Claude Code and Codex CLIs with tsx for sandbox agent jobs, and Playwright's system libraries. It runs as uid 1000 in `/workspace`. Gavel's preparation step uses `deps use` to provision versions from the pushed checkout and installs any Playwright browsers the checkout requests.
 
 Build from the repository root or pull `flanksource/base-image-gavel-runner:<release-tag>` from Docker Hub.
 
