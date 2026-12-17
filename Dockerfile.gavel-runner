@@ -12,6 +12,7 @@ ARG CODEX_VERSION=0.162.1
 ARG TSX_VERSION=4.23.15
 
 RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         build-essential ca-certificates curl lsof openssh-client pkg-config procps unzip xz-utils \
     && rm -rf /var/lib/apt/lists/*
