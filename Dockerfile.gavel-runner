@@ -8,6 +8,8 @@ ARG PNPM_VERSION=11.22.0
 ARG GH_VERSION=2.106.1
 ARG CLAUDE_CODE_VERSION=2.1.300
 ARG CODEX_VERSION=0.162.1
+# Captain parses the stream-json output of this Gemini CLI release.
+ARG GEMINI_CLI_VERSION=0.64.0
 # Captain's Claude agent mode runs its bridge under tsx.
 ARG TSX_VERSION=4.23.15
 
@@ -61,10 +63,13 @@ RUN --mount=type=secret,id=GITHUB_TOKEN,env=GITHUB_TOKEN \
     deps --no-progress install --bin-dir /usr/local/bin --app-dir /opt/deps \
         "gavel[linters]@${GAVEL_VERSION}" uir@v1.17.0 "pnpm@${PNPM_VERSION}" bun@1.4.5 task jq yq
 
-# Sandbox agent jobs drive the Claude Code and Codex CLIs.
+# Sandbox agent jobs drive the Claude Code, Codex and Gemini CLIs.
 RUN --mount=type=cache,target=/root/.npm \
     npm install --global --prefix /usr/local \
-        "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" "tsx@${TSX_VERSION}"
+        "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" \
+        "@google/gemini-cli@${GEMINI_CLI_VERSION}" "tsx@${TSX_VERSION}"
+# The Gemini CLI's system settings keep its usage statistics, which sandbox egress denies, from being sent.
+COPY gavel-runner/gemini-cli-settings.json /etc/gemini-cli/settings.json
 
 # Jobs install the browser revisions declared by each checkout.
 RUN --mount=type=cache,target=/root/.npm \
