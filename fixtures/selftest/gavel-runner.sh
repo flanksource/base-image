@@ -29,7 +29,8 @@ docker run --pull=never --rm --entrypoint sh "$image" -ec '
   go version
   task --version
   dpkg-query --showformat "\${Version}\n" --show git | grep -q ppa
-  for tool in deps git node npm corepack pnpm yarn bun python3 uv uvx jq yq gh claude codex tsx \
+  jq -e ".privacy.usageStatisticsEnabled == false" /etc/gemini-cli/settings.json
+  for tool in deps git node npm corepack pnpm yarn bun python3 uv uvx jq yq gh claude codex gemini tsx \
     betterleaks eslint golangci-lint jscpd markdownlint oxlint pyright react-doctor \
     ruff tsc tsrs uir vale
   do
