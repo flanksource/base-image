@@ -12,19 +12,11 @@ RUN apt-get update && \
   pipx install pipenv && \
   rm -rf /root/.cache
 
-FROM base AS jre
+# Pinned by digest: the official image checks the Temurin download against a
+# checksum committed to its Dockerfile. binutils is for jlink's --strip-debug.
+FROM eclipse-temurin:21-jdk-noble@sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630 AS jre
 
-ENV SDKMAN_DIR="/usr/lib/sdkman"
-
-RUN apt-get update &&   apt-get install -y binutils --no-install-recommends
-ENV JAVA_VERSION=21.0.13.0+9-tem
-ENV JAVA_HOME=${SDKMAN_DIR}/candidates/java/${JAVA_VERSION}
-ENV PATH="$PATH:$SDKMAN_DIR/bin:$JAVA_HOME/bin"
-SHELL [ "bash", "-c" ]
-RUN  curl -s "https://get.sdkman.io?rcupdate=false" | bash && \
-    . $SDKMAN_DIR/bin/sdkman-init.sh && \
-    sdk install java ${JAVA_VERSION} ${JAVA_HOME} && \
-    sdk flush tmp
+RUN apt-get update && apt-get install -y binutils --no-install-recommends
 
 RUN  jlink \
       --verbose \
