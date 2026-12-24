@@ -3,6 +3,7 @@ set -euo pipefail
 
 image=${1:?Usage: gavel-runner.sh IMAGE}
 fixture_dir=$(realpath -- "$(dirname -- "$0")/gavel-runner")
+sdk_version=$(sed -n 's/^ARG CLAUDE_AGENT_SDK_VERSION=//p' "$(dirname -- "$0")/../../Dockerfile.gavel-runner")
 mkdir -p .tmp
 scratch=$(mktemp -d "$PWD/.tmp/gavel-runner.XXXXXX")
 volume=${scratch##*/}
@@ -36,6 +37,16 @@ docker run --pull=never --rm --entrypoint sh "$image" -ec '
   do
     "$tool" --version
   done
+'
+
+# Without a network, as in a sandbox that denies npm: Captain needs the pinned SDK in place, in a
+# directory it can write its bridge to.
+docker run --pull=never --rm --network none --env "SDK_VERSION=${sdk_version:?}" \
+  --workdir /home/gavel/.cache/captain/claude-agent --entrypoint sh "$image" -ec '
+  test -O .
+  test -w node_modules
+  jq -e ".version == env.SDK_VERSION" node_modules/@anthropic-ai/claude-agent-sdk/package.json
+  node --input-type=module --eval "await import(\"@anthropic-ai/claude-agent-sdk\")"
 '
 
 docker run --pull=never --rm --entrypoint cat "$image" /usr/local/bin/gavel > "$scratch/gavel"
