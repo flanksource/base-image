@@ -12,6 +12,9 @@ ARG CODEX_VERSION=0.162.1
 ARG GEMINI_CLI_VERSION=0.64.0
 # Captain's Claude agent mode runs its bridge under tsx.
 ARG TSX_VERSION=4.23.15
+# Must be exactly the version Captain's claudeagent package.json pins: Captain replaces any other from npm
+# when a run starts, which sandbox egress may deny.
+ARG CLAUDE_AGENT_SDK_VERSION=0.3.280
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
@@ -80,6 +83,12 @@ RUN groupadd --gid 1000 gavel \
     && useradd --uid 1000 --gid 1000 --create-home --home-dir /home/gavel --shell /bin/bash gavel \
     && mkdir -p /run/gavel \
     && install -d -o 1000 -g 1000 /workspace
+
+# Captain runs its Claude agent bridge from this directory of the job user's cache.
+RUN --mount=type=cache,target=/root/.npm \
+    npm install --prefix /home/gavel/.cache/captain/claude-agent \
+        "@anthropic-ai/claude-agent-sdk@${CLAUDE_AGENT_SDK_VERSION}" \
+    && chown -R 1000:1000 /home/gavel/.cache
 
 ENV HOME=/home/gavel \
     GOPATH=/home/gavel/go \
