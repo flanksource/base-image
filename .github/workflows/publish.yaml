@@ -87,7 +87,7 @@ jobs:
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-          version: v0.76.2
+          version: v0.77.0
 
       - name: Export digest
         run: |
@@ -156,6 +156,8 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=${{ env.REGISTRY_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           tags: ${{ env.REGISTRY_IMAGE }}
+          secrets: |
+            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
 
       - name: Fail on fixable CRITICAL vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -168,7 +170,7 @@ jobs:
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-          version: v0.76.2
+          version: v0.77.0
 
       - name: Export digest
         run: |
@@ -238,7 +240,7 @@ jobs:
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-          version: v0.76.2
+          version: v0.77.0
 
       - name: Export digest
         env:
