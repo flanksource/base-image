@@ -1,15 +1,15 @@
 FROM ubuntu:26.10@sha256:262df65c0ec6bf8d9dcc87454f4330a05fae4b97825f45854af3b136666584c2 AS installer-env
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH
-ENV PS_VERSION=7.6.9
+ENV PS_VERSION=7.6.11
 
 RUN --mount=type=cache,target=/var/lib/apt \
     --mount=type=cache,target=/var/cache/apt \
     apt-get update \
     && apt-get install --no-install-recommends -y  curl less locales ca-certificates && \
     case "${TARGETARCH}" in \
-      amd64) ARCH="x64"; PS_SHA256="1da6d6d6035d651f20e70ddee7c4c15ac6ab8b9fb40ee92240d91263f28a884b" ;; \
-      arm64) ARCH="arm64"; PS_SHA256="02eb9991af447c7e7fe881acde195961afd397c40b8eb1c2b3856b84ec2d85f2" ;; \
+      amd64) ARCH="x64"; PS_SHA256="8c0150127a24e1d2058b725d205fde9c64217934f9ff7bb1b5e14ccc68a2d798" ;; \
+      arm64) ARCH="arm64"; PS_SHA256="92e565d57588b625d3f086b94101bc5b1250cc22d07f50b02b1f7313fee7ebb0" ;; \
       *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac && \
     curl --fail --location -o /tmp/powershell.tar.gz https://github.com/PowerShell/PowerShell/releases/download/v${PS_VERSION}/powershell-${PS_VERSION}-linux-${ARCH}.tar.gz && \
@@ -60,7 +60,7 @@ RUN if [ "${TARGETARCH}" = "amd64" ]; then \
     fi
 
 
-ARG POWERSHELL_VERSION=7.6.9
+ARG POWERSHELL_VERSION=7.6.11
 
 # Define ENVs for Localization/Globalization
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
@@ -69,7 +69,7 @@ ENV LANG=en_US.UTF-8
 ENV PS_INSTALL_FOLDER=/opt/powershell
 ENV POWERSHELL_TELEMETRY_OPTOUT=1
 ENV PSModuleAnalysisCachePath=/var/cache/microsoft/powershell/PSModuleAnalysisCache/ModuleAnalysisCache
-ENV PS_VERSION=7.6.9
+ENV PS_VERSION=7.6.11
 RUN --mount=from=installer-env,target=/mnt/pwsh,source=/tmp \
     --mount=type=cache,target=/var/lib/apt \
     --mount=type=cache,target=/var/cache/apt \
