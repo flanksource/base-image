@@ -3,6 +3,6 @@
   "private": true,
   "packageManager": "pnpm@11.22.0",
   "devDependencies": {
-    "vitest": "4.1.4"
+    "vitest": "4.1.11"
   }
 }
