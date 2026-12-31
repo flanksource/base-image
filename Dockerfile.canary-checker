@@ -14,7 +14,7 @@ RUN apt-get update && \
 
 # Pinned by digest: the official image checks the Temurin download against a
 # checksum committed to its Dockerfile. binutils is for jlink's --strip-debug.
-FROM eclipse-temurin:21-jdk-noble@sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630 AS jre
+FROM eclipse-temurin:25-jdk-noble@sha256:4b8048a40721206a8880e8cd3a6a699fb3d94be4afb5c8ff587bbd8b303149a1 AS jre
 
 RUN apt-get update && apt-get install -y binutils --no-install-recommends
 
