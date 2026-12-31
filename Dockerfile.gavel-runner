@@ -22,12 +22,18 @@ RUN apt-get update \
         build-essential ca-certificates curl lsof openssh-client pkg-config procps unzip xz-utils \
     && rm -rf /var/lib/apt/lists/*
 
+# GitHub Actions jobs have no root to install what GitHub's own runners include. LTTng is for tracing .NET programs.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        file gettext-base gnupg liblttng-ust1t64 postgresql-client rsync wget zip zstd \
+    && rm -rf /var/lib/apt/lists/*
+
 # Git comes from the git-core PPA, which tracks upstream releases; Gavel's Git-backed runner needs 2.42+.
 # The key is the PPA's current signing key (F911AB184317630C59970973E363C90F8F1B6217).
 COPY gavel-runner/git-core-ppa.asc /usr/share/keyrings/git-core-ppa.asc
 COPY gavel-runner/git-core-ppa.sources /etc/apt/sources.list.d/git-core-ppa.sources
 RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git git-lfs \
     && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=type=tmpfs,target=/var/tmp \
@@ -64,7 +70,7 @@ RUN --mount=type=secret,id=GITHUB_TOKEN,env=GITHUB_TOKEN \
     --mount=type=cache,target=/root/.deps/cache \
     --mount=type=cache,target=/root/.npm \
     deps --no-progress install --bin-dir /usr/local/bin --app-dir /opt/deps \
-        "gavel[linters]@${GAVEL_VERSION}" uir@v1.17.0 "pnpm@${PNPM_VERSION}" bun@1.4.5 task jq yq
+        "gavel[linters]@${GAVEL_VERSION}" uir@v1.17.0 "pnpm@${PNPM_VERSION}" bun@1.4.5 task jq yq kubectl@v1.38.0
 
 # Sandbox agent jobs drive the Claude Code, Codex and Gemini CLIs.
 RUN --mount=type=cache,target=/root/.npm \
@@ -84,11 +90,13 @@ RUN groupadd --gid 1000 gavel \
     && mkdir -p /run/gavel \
     && install -d -o 1000 -g 1000 /workspace
 
-# Captain runs its Claude agent bridge from this directory of the job user's cache.
+# Captain links this copy into its cache, whatever HOME a job has. Captain releases that only look in the
+# cache find the link in the image's own home.
 RUN --mount=type=cache,target=/root/.npm \
-    npm install --prefix /home/gavel/.cache/captain/claude-agent \
+    npm install --prefix /opt/captain/claude-agent \
         "@anthropic-ai/claude-agent-sdk@${CLAUDE_AGENT_SDK_VERSION}" \
-    && chown -R 1000:1000 /home/gavel/.cache
+    && install -d -o 1000 -g 1000 /home/gavel/.cache /home/gavel/.cache/captain /home/gavel/.cache/captain/claude-agent \
+    && ln -s /opt/captain/claude-agent/node_modules /home/gavel/.cache/captain/claude-agent/node_modules
 
 ENV HOME=/home/gavel \
     GOPATH=/home/gavel/go \

@@ -39,14 +39,41 @@ docker run --pull=never --rm --entrypoint sh "$image" -ec '
   done
 '
 
-# Without a network, as in a sandbox that denies npm: Captain needs the pinned SDK in place, in a
-# directory it can write its bridge to.
+# Without a network, as in a sandbox that denies npm: Captain releases that only look in the cache need
+# the pinned SDK there, in a directory they can write their bridge to.
 docker run --pull=never --rm --network none --env "SDK_VERSION=${sdk_version:?}" \
   --workdir /home/gavel/.cache/captain/claude-agent --entrypoint sh "$image" -ec '
   test -O .
-  test -w node_modules
   jq -e ".version == env.SDK_VERSION" node_modules/@anthropic-ai/claude-agent-sdk/package.json
   node --input-type=module --eval "await import(\"@anthropic-ai/claude-agent-sdk\")"
+'
+
+# As in a GitHub Actions job of gavel-proxy: another user and HOME, no root, and GitHub's runner in HOME.
+runner_version=2.339.1
+case $(docker image inspect --format '{{.Architecture}}' "$image") in
+  amd64) runner_arch=x64 runner_sha256=54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f ;;
+  arm64) runner_arch=arm64 runner_sha256=e281e58381a03c67a5f4387b0323ac57c879e24872a46e14570b1ef0690f49d0 ;;
+  *) echo "No GitHub Actions runner is known for the architecture of $image" >&2; exit 1 ;;
+esac
+curl -fsSL --retry 3 -o "$scratch/actions-runner.tar.gz" \
+  "https://github.com/actions/runner/releases/download/v$runner_version/actions-runner-linux-$runner_arch-$runner_version.tar.gz"
+echo "$runner_sha256  $scratch/actions-runner.tar.gz" | sha256sum --check --strict
+docker run --pull=never --rm --network none --user 1001:1001 --env HOME=/tmp/build \
+  --env "SDK_VERSION=$sdk_version" --env "RUNNER_VERSION=$runner_version" \
+  --mount "type=bind,source=$scratch/actions-runner.tar.gz,target=/run/actions-runner.tar.gz,readonly" \
+  --entrypoint bash "$image" -euo pipefail -c '
+  for tool in envsubst file git-lfs gpg psql rsync wget zip zstd; do
+    "$tool" --version >/dev/null
+  done
+  kubectl version --client
+  jq -e ".version == env.SDK_VERSION" /opt/captain/claude-agent/node_modules/@anthropic-ai/claude-agent-sdk/package.json
+  mkdir -p "$HOME/.cache/captain/claude-agent" "$HOME/actions-runner"
+  cd "$HOME/.cache/captain/claude-agent"
+  ln -s /opt/captain/claude-agent/node_modules node_modules
+  node --input-type=module --eval "await import(\"@anthropic-ai/claude-agent-sdk\")"
+  cd "$HOME/actions-runner"
+  tar -xzf /run/actions-runner.tar.gz
+  test "$(bin/Runner.Listener --version)" = "$RUNNER_VERSION"
 '
 
 docker run --pull=never --rm --entrypoint cat "$image" /usr/local/bin/gavel > "$scratch/gavel"
